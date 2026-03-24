@@ -66,10 +66,18 @@ LinguaLife-main/
 ```typescript
 // apps/web/types/index.ts
 
+// Teacher: datos completos del registro en Airtable (solo usado server-side)
 export interface Teacher {
   id: string
   name: string
   pin: string
+}
+
+// AuthTeacher: datos del profesor autenticado almacenados en AppContext y sessionStorage
+// No incluye pin (nunca sale del servidor)
+export interface AuthTeacher {
+  id: string   // teacherId retornado por /api/teacher/validate
+  name: string
 }
 
 export interface Session {
@@ -171,7 +179,8 @@ export async function fetchFromAirtable(table: string, params = '') {
 ]
 ```
 
-**Response 400:** `{ "error": "teacherId y date son requeridos" }`
+**Response 400 — parámetros faltantes:** `{ "error": "teacherId y date son requeridos" }`
+**Response 400 — formato de fecha inválido:** `{ "error": "date debe tener formato YYYY-MM-DD" }`
 **Response 500:** `{ "error": "Error al obtener sesiones" }`
 
 ---
@@ -286,23 +295,32 @@ Las páginas protegidas llaman `const session = useRequireAuth()` y usan `sessio
 
 ### `pages/dashboard.tsx` — Dashboard
 - Llama `useRequireAuth()`
-- Fetch a `GET /api/sessions?teacherId=&date=hoy`
+- **Guard:** no fetcha hasta que `session !== null`
+- Fetch a `GET /api/sessions?teacherId=session.id&date=YYYY-MM-DD` (fecha de hoy en ISO 8601)
+- **Loading state:** mostrar spinner mientras fetcha
+- **Error state:** mostrar mensaje de error con el campo `error` de la respuesta
+- Guarda sesiones en estado local (`useState`)
 - Renderiza lista de `SessionCard`
-- Click en sesión → navega a `/classroom?sessionId=recXXX`
+- Click en sesión → `setAppState({ currentSession })` y navega a `/classroom?sessionId=recXXX`
 
 ### `pages/classroom.tsx` — Classroom
 - Llama `useRequireAuth()`
 - Lee `sessionId` de `router.query`
+- **Guard de hidratación:** no inicia ningún fetch hasta que `session !== null && router.isReady === true`
 - Primero: `GET /api/session?id=sessionId` → obtiene `{ studentId, topicId }`
+  - Si 404: redirigir a `/dashboard` con mensaje de error
+  - Si 500: mostrar mensaje de error en pantalla
 - Luego (paralelo): `GET /api/student?id=studentId`, `GET /api/topic?id=topicId`, `GET /api/exercises?studentId=studentId`
 - Guarda resultados en `AppContext` (via `setAppState`)
+- **Loading state:** mostrar spinner mientras cualquier fetch está en curso
+- **Error state:** mostrar mensaje de error con el campo `error` de la respuesta
 - Renderiza `ExerciseCard[]` + `TopicPanel`
 
 ## Estado global (`context/AppContext.tsx`)
 
 ```typescript
 interface AppState {
-  teacher: Teacher | null
+  teacher: AuthTeacher | null   // AuthTeacher (sin pin), no Teacher completo
   currentSession: Session | null
   student: Student | null
   topic: Topic | null
@@ -318,7 +336,7 @@ interface AppContextValue {
 **Inicialización y uso:**
 
 - `AppProvider` envuelve toda la app en `_app.tsx` con estado inicial vacío (todos `null`)
-- `pages/index.tsx` llama `setAppState({ teacher: { teacherId, name } })` tras login exitoso
+- `pages/index.tsx` llama `setAppState({ teacher: { id: teacherId, name } })` tras login exitoso (`AuthTeacher`)
 - `pages/dashboard.tsx` llama `setAppState({ currentSession })` cuando el profesor elige una sesión
 - `pages/classroom.tsx` llama `setAppState({ student, topic, exercises })` tras resolver los datos de la sesión
 - Los componentes leen `state.student`, `state.topic`, etc. via `useContext(AppContext)`
@@ -368,7 +386,7 @@ Browser (React page)
 - [ ] `POST /api/teacher/validate` retorna 200 con PIN válido y 401 con PIN inválido
 - [ ] Dashboard muestra las sesiones del día del profesor autenticado
 - [ ] Classroom muestra nombre del estudiante, al menos un ejercicio y el tópico activo
-- [ ] `AIRTABLE_API_KEY` no aparece en ninguna respuesta ni en el bundle del cliente (verificable con DevTools)
+- [ ] `AIRTABLE_API_KEY` no aparece en ninguna respuesta ni en el bundle del cliente (verificar con `grep -r AIRTABLE_API_KEY .next/` tras build — debe retornar vacío)
 - [ ] `vercel deploy` (con Root Directory configurado en `apps/web` en el dashboard de Vercel) completa sin errores de build
 - [ ] Ruta `/dashboard` sin sesión activa redirige a `/`
 
