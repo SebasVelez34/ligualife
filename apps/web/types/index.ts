@@ -25,9 +25,11 @@ export interface Session {
 export interface Student {
   id: string
   name: string
-  level: string
+  level?: string
+  vertical?: string
   notes?: string
   interests?: string
+  progressIds?: string[]
 }
 
 export interface Topic {
@@ -36,12 +38,14 @@ export interface Topic {
   description: string
   level: string
   order?: number
+  ldsFormula?: string
+  aiContext?: string
+  fase?: string
 }
 
 export interface Exercise {
   id: string
   studentId: string
   generatedExample: string
-  solutionArchetype: string
   date: string       // ISO 8601
 }

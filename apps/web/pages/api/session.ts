@@ -12,10 +12,18 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const record = await fetchAirtableRecord('Sessions', id)
     if (!record) return res.status(404).json({ error: 'Sesión no encontrada' })
 
+    // Session Participants is a junction table — resolve the actual Student ID
+    const participantId = (record.fields['Session Participants'] as string[])?.[0]
+    let studentId = ''
+    if (participantId) {
+      const participant = await fetchAirtableRecord('Session Participants', participantId)
+      studentId = (participant?.fields['Student'] as string[])?.[0] ?? ''
+    }
+
     const session: Session = {
       id: record.id,
       teacherId: (record.fields['Teacher'] as string[])?.[0] ?? '',
-      studentId: (record.fields['Session Participants'] as string[])?.[0] ?? '',
+      studentId,
       topicId: (record.fields['Curriculum Topic'] as string[])?.[0] ?? null,
       date: record.fields['Scheduled Date/Time']
         ? new Date(record.fields['Scheduled Date/Time']).toISOString().slice(0, 10)

@@ -9,11 +9,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   if (!studentId) return res.status(400).json({ error: 'studentId es requerido' })
 
   try {
-    const formula = `{Student} = '${studentId}'`
+    const formula = `FIND('${studentId}', ARRAYJOIN({Student}, ',')) > 0`
     const params = [
       `filterByFormula=${encodeURIComponent(formula)}`,
       `maxRecords=5`,
-      `sort[0][field]=Created`,
+      `sort[0][field]=Generated At`,
       `sort[0][direction]=desc`,
     ].join('&')
 
@@ -22,9 +22,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const exercises: Exercise[] = (data.records || []).map((r: any) => ({
       id: r.id,
       studentId,
-      generatedExample: (r.fields['Generated Example'] ?? '') as string,
-      solutionArchetype: (r.fields['Solution/Archetype'] ?? '') as string,
-      date: (r.fields['Created'] ?? '') as string,
+      generatedExample: (r.fields['Exercise Content'] ?? '') as string,
+      date: (r.fields['Generated At'] ?? '') as string,
     }))
 
     return res.status(200).json(exercises)

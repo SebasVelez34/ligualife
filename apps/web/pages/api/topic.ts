@@ -18,6 +18,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       description: (record.fields['Description'] ?? '') as string,
       level: (record.fields['Level'] ?? '') as string,
       order: record.fields['Order'] as number | undefined,
+      ldsFormula: (record.fields['LDS_Formula'] ?? '') as string,
+      aiContext: (record.fields['AI_Context'] ?? '') as string,
+      fase: (record.fields['Fase'] ?? '') as string,
     }
 
     return res.status(200).json(topic)

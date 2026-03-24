@@ -12,12 +12,22 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const record = await fetchAirtableRecord('Students', id)
     if (!record) return res.status(404).json({ error: 'Estudiante no encontrado' })
 
+    const notes = record.fields['Notes'] as string | undefined
+    // Parse interests from Notes field (format: "INTERESTS: val1, val2, ...")
+    let interests = ((record.fields['Interests'] as string[]) ?? []).join(', ') || undefined
+    if (!interests && notes) {
+      const match = notes.match(/INTERESTS:\s*(.+)/i)
+      if (match) interests = match[1].trim()
+    }
+
     const student: Student = {
       id: record.id,
       name: record.fields['Full Name'] as string,
-      level: (record.fields['Level'] as string) ?? '',
-      notes: record.fields['Notes'] as string | undefined,
-      interests: record.fields['Interests'] as string | undefined,
+      level: (record.fields['Level'] as string) || undefined,
+      vertical: ((record.fields['Vertical (Lookup)'] as string[]) ?? [])[0] || undefined,
+      notes,
+      interests,
+      progressIds: (record.fields['Student Topic Progress'] as string[]) ?? [],
     }
 
     return res.status(200).json(student)

@@ -22,7 +22,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const record = data.records[0]
     return res.status(200).json({
       teacherId: record.id,
-      name: record.fields['Full Name'] as string,
+      name: (record.fields['Name'] ?? record.fields['Full Name'] ?? '') as string,
     })
   } catch {
     return res.status(500).json({ error: 'Error al validar PIN' })
