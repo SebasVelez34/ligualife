@@ -1429,21 +1429,25 @@ export default function ClassroomPage() {
   const router = useRouter()
   const { setAppState } = useAppContext()
 
+  const [mounted, setMounted] = useState(false)
   const [student, setStudent] = useState<Student | null>(null)
   const [topic, setTopic] = useState<Topic | null>(null)
   const [exercises, setExercises] = useState<Exercise[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
+  // Hydration guard: prevents any client-only code from running during SSR
+  useEffect(() => { setMounted(true) }, [])
+
   useEffect(() => {
-    if (!session || !router.isReady) return
+    if (!mounted || !session || !router.isReady) return
     const { sessionId } = router.query as { sessionId?: string }
     if (!sessionId) {
       router.replace('/dashboard')
       return
     }
     loadClassroomData(sessionId)
-  }, [session, router.isReady])
+  }, [mounted, session, router.isReady])
 
   async function loadClassroomData(sessionId: string) {
     setLoading(true)
@@ -1488,7 +1492,7 @@ export default function ClassroomPage() {
     }
   }
 
-  if (!session) return null
+  if (!mounted || !session) return null
 
   return (
     <div className={styles.container}>
