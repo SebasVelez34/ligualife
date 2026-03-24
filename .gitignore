@@ -1,4 +1,5 @@
 node_modules/
+.mcp.json
 ngrok.exe
 pinggy.log
 session_dump.json

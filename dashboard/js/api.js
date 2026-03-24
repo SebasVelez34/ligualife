@@ -13,7 +13,7 @@ const CONFIG = {
 };
 
 export const fetchSessions = async (teacherId) => {
-    const formula = `AND({Teacher} = '${teacherId}', {Status} = 'Scheduled')`;
+    const formula = `AND(FIND('${teacherId}', ARRAYJOIN({Teacher})), {Status} = 'Scheduled')`;
     const url = `https://api.airtable.com/v0/${CONFIG.BASE_ID}/${CONFIG.TABLES.SESSIONS}?filterByFormula=${encodeURIComponent(formula)}&sort[0][field]=Scheduled Date/Time&sort[0][direction]=asc`;
     
     console.log('Fetching sessions from:', url);
@@ -49,7 +49,7 @@ export const validateTeacherPIN = async (pin) => {
     if (data.records.length === 0) return null;
     return {
         id: data.records[0].id,
-        name: data.records[0].fields['Full Name'],
+        name: data.records[0].fields['Name'],
         pin: pin
     };
 };
@@ -74,7 +74,7 @@ export const fetchTopic = async (topicId) => {
 
 export const fetchRecentExercises = async (studentId) => {
     const formula = `{Student} = '${studentId}'`;
-    const url = `https://api.airtable.com/v0/${CONFIG.BASE_ID}/${CONFIG.TABLES.EXERCISES}?filterByFormula=${encodeURIComponent(formula)}&maxRecords=5&sort[0][field]=Created&sort[0][direction]=desc`;
+    const url = `https://api.airtable.com/v0/${CONFIG.BASE_ID}/${CONFIG.TABLES.EXERCISES}?filterByFormula=${encodeURIComponent(formula)}&maxRecords=5&sort[0][field]=Generated At&sort[0][direction]=desc`;
     const response = await fetch(url, {
         headers: { Authorization: `Bearer ${CONFIG.API_KEY}` }
     });
